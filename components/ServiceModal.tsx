@@ -41,6 +41,7 @@ const ServiceModal: React.FC<ServiceModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
+        data-lenis-prevent
         className="relative w-full max-w-2xl rounded-[28px] frosted-glass overflow-hidden max-h-[90vh] overflow-y-auto"
       >
         {/* Top Modal Controls */}

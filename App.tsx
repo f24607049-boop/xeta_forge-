@@ -3,12 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { MessageSquare } from 'lucide-react';
+import type { LenisOptions } from 'lenis';
+import { ReactLenis, useLenis } from 'lenis/react';
 import { PageId, Service } from './types';
-import { SERVICES, STUDIO_EMAIL, WHATSAPP_URL } from './data/studioData';
-import { XetaForgeLogo } from './components/XetaForgeLogo';
+import { SERVICES } from './data/studioData';
 import MegaMenuNavbar, { NavNavigateOptions } from './components/MegaMenuNavbar';
+import StudioFooter from './components/StudioFooter';
 import HomePage from './pages/HomePage';
 
 const ServicesPage = lazy(() => import('./pages/ServicesPage'));
@@ -18,13 +20,14 @@ const ContactPage = lazy(() => import('./pages/ContactPage'));
 const ServiceModal = lazy(() => import('./components/ServiceModal'));
 const AIChat = lazy(() => import('./components/AIChat'));
 
-const NAV_ITEMS: { label: string; id: PageId }[] = [
-  { label: 'Home', id: 'home' },
-  { label: 'Services', id: 'services' },
-  { label: 'Process', id: 'process' },
-  { label: 'About', id: 'about' },
-  { label: 'Contact', id: 'contact' },
-];
+const LENIS_OPTIONS: LenisOptions = {
+  autoRaf: true,
+  lerp: 0.1,
+  smoothWheel: true,
+  anchors: true,
+  stopInertiaOnNavigate: true,
+  respectReducedMotion: true,
+};
 
 const PageFallback: React.FC = () => (
   <div className="pt-36 pb-20 px-6 max-w-7xl mx-auto w-full text-center text-sm text-[#4D5549]">
@@ -32,12 +35,26 @@ const PageFallback: React.FC = () => (
   </div>
 );
 
-const App: React.FC = () => {
+const AppContent: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<PageId>('home');
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [initialScope, setInitialScope] = useState<string>('Free Discovery Call');
   const [initialProcessStep, setInitialProcessStep] = useState<number>(0);
   const [chatMounted, setChatMounted] = useState(false);
+  const lenis = useLenis();
+
+  // Pause background smooth scroll while a service details modal is open
+  useEffect(() => {
+    if (!lenis) return;
+    if (selectedService) {
+      lenis.stop();
+    } else {
+      lenis.start();
+    }
+    return () => {
+      lenis.start();
+    };
+  }, [lenis, selectedService]);
 
   const navigateTo = (page: PageId, options?: NavNavigateOptions) => {
     setCurrentPage(page);
@@ -61,12 +78,18 @@ const App: React.FC = () => {
       window.setTimeout(() => {
         const el = document.getElementById(targetId);
         if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (lenis) {
+            lenis.scrollTo(el, { offset: -84 });
+          } else {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
         } else {
+          lenis?.reset();
           window.scrollTo(0, 0);
         }
       }, 120);
     } else {
+      lenis?.reset();
       window.scrollTo(0, 0);
     }
   };
@@ -123,43 +146,8 @@ const App: React.FC = () => {
         </Suspense>
       </main>
 
-      {/* Quiet Studio Footer */}
-      <footer className="border-t border-[#4E6D51]/15 bg-[#F3ECE0]/75 py-10 px-4 sm:px-6 mt-auto">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
-          <XetaForgeLogo variant="footer" />
-
-          <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-medium text-[#4D5549]">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigateTo(item.id)}
-                className="hover:text-[#155EEF] transition-colors cursor-pointer"
-              >
-                {item.label}
-              </button>
-            ))}
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[#4E6D51] transition-colors"
-            >
-              WhatsApp
-            </a>
-            <a
-              href={`mailto:${STUDIO_EMAIL}`}
-              className="hover:text-[#4E6D51] transition-colors"
-            >
-              Email
-            </a>
-          </div>
-
-          <div className="text-xs text-[#4D5549]">
-            © {new Date().getFullYear()} XETA FORGE. All rights reserved.
-          </div>
-        </div>
-      </footer>
+      {/* Studio Footer */}
+      <StudioFooter onNavigate={navigateTo} />
 
       {/* Lazy-Loaded Service Details Modal */}
       {selectedService && (
@@ -193,5 +181,11 @@ const App: React.FC = () => {
     </div>
   );
 };
+
+const App: React.FC = () => (
+  <ReactLenis root options={LENIS_OPTIONS}>
+    <AppContent />
+  </ReactLenis>
+);
 
 export default App;

@@ -14,6 +14,7 @@ import customAiImg from '../src/assets/images/ai_training_recolor_1795465838222.
 export const WHATSAPP_URL = 'https://wa.me/923711889382';
 export const WHATSAPP_DISPLAY = '+92 371 1889382';
 export const STUDIO_EMAIL = 'xetaforge@gmail.com';
+export const INSTAGRAM_URL = 'https://www.instagram.com/xetaforge/';
 
 export const SERVICES: Service[] = [
   {

@@ -28,6 +28,7 @@ import {
   Workflow,
   X,
 } from 'lucide-react';
+import { useLenis } from 'lenis/react';
 import { PageId, Service } from '../types';
 import {
   ENGAGEMENT_SCOPES,
@@ -80,6 +81,7 @@ export const MegaMenuNavbar: React.FC<MegaMenuNavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<PageId | null>(null);
   const [underlayDarkness, setUnderlayDarkness] = useState<number>(0.35);
+  const lenis = useLenis();
   const closeTimeoutRef = useRef<number | null>(null);
   const megaPanelRef = useRef<HTMLDivElement | null>(null);
   const sampleCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -116,6 +118,18 @@ export const MegaMenuNavbar: React.FC<MegaMenuNavbarProps> = ({
       window.removeEventListener('keydown', onKeyDown);
     };
   }, []);
+
+  useEffect(() => {
+    if (!lenis) return;
+    if (mobileMenuOpen) {
+      lenis.stop();
+    } else {
+      lenis.start();
+    }
+    return () => {
+      lenis.start();
+    };
+  }, [lenis, mobileMenuOpen]);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -787,7 +801,10 @@ export const MegaMenuNavbar: React.FC<MegaMenuNavbarProps> = ({
 
       {/* Mobile & Tablet Navigation Overlay with Sub-Options */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden bg-[#FBF7F0] flex flex-col justify-between p-4 sm:p-6 overflow-y-auto">
+        <div
+          data-lenis-prevent
+          className="fixed inset-0 z-50 lg:hidden bg-[#FBF7F0] flex flex-col justify-between p-4 sm:p-6 overflow-y-auto"
+        >
           <div className="space-y-4">
             <div className="flex items-center justify-between px-3 py-2 rounded-full frosted-glass">
               <XetaForgeLogo variant="navbar" />

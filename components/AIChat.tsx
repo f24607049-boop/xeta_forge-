@@ -134,7 +134,10 @@ const AIChat: React.FC<AIChatProps> = ({ defaultOpen = true }) => {
             </button>
           </div>
 
-          <div className="px-3 py-2 border-b border-[#262A24]/10 bg-[#EEF2EC]/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+          <div
+            data-lenis-prevent
+            className="px-3 py-2 border-b border-[#262A24]/10 bg-[#EEF2EC]/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"
+          >
             {SUGGESTED_PROMPTS.map((item) => (
               <button
                 key={item.label}
@@ -149,6 +152,7 @@ const AIChat: React.FC<AIChatProps> = ({ defaultOpen = true }) => {
 
           <div
             ref={chatContainerRef}
+            data-lenis-prevent
             className="flex-1 min-h-[240px] max-h-[340px] overflow-y-auto p-4 space-y-3 bg-[#FBF7F0]/75"
           >
             {messages.map((msg, idx) => (
