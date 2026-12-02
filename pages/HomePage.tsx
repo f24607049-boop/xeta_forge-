@@ -15,6 +15,7 @@ import { PageId, Service } from '../types';
 import { PROCESS_STEPS, SERVICES } from '../data/studioData';
 import { XetaForgeLogo } from '../components/XetaForgeLogo';
 import ServiceVisual from '../components/ServiceVisual';
+import HeroVideoBackdrop from '../components/HeroVideoBackdrop';
 
 interface HomePageProps {
   onNavigate: (page: PageId) => void;
@@ -27,8 +28,10 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectService }) => {
   return (
     <div>
       {/* HERO SECTION */}
-      <section className="pt-28 sm:pt-36 pb-16 sm:pb-24 px-4 sm:px-6 max-w-7xl mx-auto w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      <section className="relative overflow-hidden">
+        <HeroVideoBackdrop />
+        <div className="relative z-10 pt-28 sm:pt-36 pb-16 sm:pb-24 px-4 sm:px-6 max-w-7xl mx-auto w-full">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Editorial Column */}
           <div className="lg:col-span-6 space-y-6">
             <div className="text-xs font-semibold tracking-[0.2em] uppercase text-[#4E6D51]">
@@ -177,6 +180,7 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectService }) => {
               </div>
             </div>
           </div>
+          </div>
         </div>
       </section>
 
@@ -205,7 +209,7 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectService }) => {
               key={service.id}
               type="button"
               onClick={() => onSelectService(service)}
-              className="studio-card rounded-[24px] p-5 text-left flex flex-col justify-between gap-5 cursor-pointer group"
+              className="studio-card rounded-[24px] p-5 text-left flex flex-col justify-between gap-5 cursor-pointer group w-full h-full"
             >
               <div className="space-y-4">
                 <ServiceVisual
@@ -237,7 +241,10 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectService }) => {
       </section>
 
       {/* FOUR SIMPLE STEPS */}
-      <section id="home-process" className="py-16 sm:py-20 px-4 sm:px-6 max-w-7xl mx-auto border-t border-[#262A24]/10">
+      <section
+        id="home-process"
+        className="py-16 sm:py-20 px-4 sm:px-6 max-w-7xl mx-auto border-t border-[#262A24]/10"
+      >
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
           <div>
             <div className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#4E6D51] mb-2">
@@ -261,7 +268,7 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectService }) => {
               key={step.step}
               type="button"
               onClick={() => onNavigate('process')}
-              className="studio-card rounded-[22px] p-6 text-left flex flex-col justify-between gap-4 cursor-pointer group"
+              className="studio-card rounded-[22px] p-6 text-left flex flex-col justify-between gap-4 cursor-pointer group w-full h-full"
             >
               <div>
                 <div

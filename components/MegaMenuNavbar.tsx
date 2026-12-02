@@ -79,7 +79,10 @@ export const MegaMenuNavbar: React.FC<MegaMenuNavbarProps> = ({
   const [openMenu, setOpenMenu] = useState<PageId | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<PageId | null>(null);
+  const [underlayDarkness, setUnderlayDarkness] = useState<number>(0.35);
   const closeTimeoutRef = useRef<number | null>(null);
+  const megaPanelRef = useRef<HTMLDivElement | null>(null);
+  const sampleCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const clearCloseTimer = () => {
     if (closeTimeoutRef.current !== null) {
@@ -113,6 +116,136 @@ export const MegaMenuNavbar: React.FC<MegaMenuNavbarProps> = ({
       window.removeEventListener('keydown', onKeyDown);
     };
   }, []);
+
+  useEffect(() => {
+    if (!openMenu) return;
+
+    let rafId = 0;
+
+    const measureUnderlayEnvironment = () => {
+      const panel = megaPanelRef.current;
+      if (!panel) return;
+
+      const panelRect = panel.getBoundingClientRect();
+      if (panelRect.width <= 0 || panelRect.height <= 0) return;
+
+      const mainEl = document.querySelector('main');
+      if (!mainEl) {
+        setUnderlayDarkness(0.35);
+        return;
+      }
+
+      if (!sampleCanvasRef.current) {
+        const c = document.createElement('canvas');
+        c.width = 16;
+        c.height = 8;
+        sampleCanvasRef.current = c;
+      }
+
+      const canvas = sampleCanvasRef.current;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      let maxDarkness = window.scrollY > 12 ? 0.35 : 0.2;
+
+      // Sample visible images overlapping directly beneath the mega-menu panel
+      const images = mainEl.querySelectorAll('img');
+      for (const img of images) {
+        if (!img.complete || img.naturalWidth === 0) continue;
+        const imgRect = img.getBoundingClientRect();
+
+        const interLeft = Math.max(panelRect.left, imgRect.left);
+        const interRight = Math.min(panelRect.right, imgRect.right);
+        const interTop = Math.max(panelRect.top, imgRect.top);
+        const interBottom = Math.min(panelRect.bottom, imgRect.bottom);
+
+        if (interRight <= interLeft || interBottom <= interTop) continue;
+
+        try {
+          if (ctx) {
+            const sx = Math.max(
+              0,
+              ((interLeft - imgRect.left) / Math.max(imgRect.width, 1)) * img.naturalWidth
+            );
+            const sy = Math.max(
+              0,
+              ((interTop - imgRect.top) / Math.max(imgRect.height, 1)) * img.naturalHeight
+            );
+            const sw = Math.max(
+              1,
+              ((interRight - interLeft) / Math.max(imgRect.width, 1)) * img.naturalWidth
+            );
+            const sh = Math.max(
+              1,
+              ((interBottom - interTop) / Math.max(imgRect.height, 1)) * img.naturalHeight
+            );
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+            const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+            let minPixelLum = 1;
+            let lumSum = 0;
+            let count = 0;
+
+            for (let i = 0; i < data.length; i += 4) {
+              if (data[i + 3] < 20) continue;
+              const lum =
+                (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+              lumSum += lum;
+              count += 1;
+              if (lum < minPixelLum) minPixelLum = lum;
+            }
+
+            if (count > 0) {
+              const avgLum = lumSum / count;
+              const darkScore = Math.max(
+                0,
+                Math.min(1, (0.72 - avgLum * 0.55 - minPixelLum * 0.45) / 0.52)
+              );
+              if (darkScore > maxDarkness) {
+                maxDarkness = darkScore;
+              }
+            }
+          } else {
+            maxDarkness = Math.max(maxDarkness, 0.85);
+          }
+        } catch {
+          maxDarkness = Math.max(maxDarkness, 0.85);
+        }
+      }
+
+      // Check high-contrast headings/buttons underneath so text cannot bleed through
+      const contrastTargets = mainEl.querySelectorAll('h1, h2, .btn-cobalt');
+      for (const el of contrastTargets) {
+        const r = el.getBoundingClientRect();
+        if (
+          r.right > panelRect.left &&
+          r.left < panelRect.right &&
+          r.bottom > panelRect.top &&
+          r.top < panelRect.bottom
+        ) {
+          maxDarkness = Math.max(maxDarkness, 0.72);
+          break;
+        }
+      }
+
+      setUnderlayDarkness(Number(maxDarkness.toFixed(2)));
+    };
+
+    const scheduleMeasure = () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(measureUnderlayEnvironment);
+    };
+
+    scheduleMeasure();
+    window.addEventListener('scroll', scheduleMeasure, { passive: true });
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleMeasure);
+      window.removeEventListener('resize', scheduleMeasure);
+    };
+  }, [openMenu]);
 
   const triggerNavigate = (page: PageId, options?: NavNavigateOptions) => {
     clearCloseTimer();
@@ -569,7 +702,25 @@ export const MegaMenuNavbar: React.FC<MegaMenuNavbarProps> = ({
               onMouseEnter={clearCloseTimer}
               className="hidden lg:block pt-2"
             >
-              <div className="frosted-glass bg-[#FBF7F0]/95 rounded-[26px] p-6 lg:p-8 shadow-[0_24px_48px_-14px_rgba(21,94,239,0.2)] border border-[#155EEF]/15">
+              <div
+                ref={megaPanelRef}
+                style={{
+                  background: `linear-gradient(145deg, rgba(253, 250, 245, ${(
+                    0.92 +
+                    underlayDarkness * 0.075
+                  ).toFixed(3)}) 0%, rgba(248, 243, 234, ${(
+                    0.89 +
+                    underlayDarkness * 0.095
+                  ).toFixed(3)}) 100%)`,
+                  backdropFilter: `blur(${Math.round(18 + underlayDarkness * 10)}px) saturate(${Math.round(
+                    140 + underlayDarkness * 35
+                  )}%)`,
+                  WebkitBackdropFilter: `blur(${Math.round(18 + underlayDarkness * 10)}px) saturate(${Math.round(
+                    140 + underlayDarkness * 35
+                  )}%)`,
+                }}
+                className="rounded-[26px] p-6 lg:p-8 shadow-[0_24px_48px_-14px_rgba(21,94,239,0.22),inset_0_1px_0_rgba(255,255,255,0.96)] border border-[#155EEF]/18 transition-[background,backdrop-filter,box-shadow] duration-200"
+              >
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-7 lg:gap-10">
                   {activeColumns.map((col) => (
                     <div key={col.heading} className="space-y-3">
